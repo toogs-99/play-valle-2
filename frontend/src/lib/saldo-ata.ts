@@ -20,7 +20,9 @@ export interface ItemComSaldo {
  */
 export async function calcularSaldoItens(ataId: string): Promise<ItemComSaldo[]> {
   const [itens, consumo] = await Promise.all([
-    prisma.itemAta.findMany({ where: { ataId }, orderBy: { createdAt: "asc" } }),
+    // Itens importados em lote têm o mesmo createdAt; o id desempata e mantém a
+    // ordem de cadastro mesmo depois de editados.
+    prisma.itemAta.findMany({ where: { ataId }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
     prisma.itemContrato.groupBy({
       by: ["itemAtaId"],
       where: { contrato: { ataId } },
