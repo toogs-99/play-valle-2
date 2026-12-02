@@ -1,6 +1,7 @@
 "use client";
 
 import React, { use, useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -189,6 +190,15 @@ export default function AtaDetailPage({
   const [uploadItens, setUploadItens] = useState<{ itemAtaId: string; quantidade: string }[]>([]);
   const [uploadAviso, setUploadAviso] = useState("");
   const [lendoPdf, setLendoPdf] = useState(false);
+
+  useEffect(() => {
+    if (!isOficioModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOficioModalOpen]);
 
   useEffect(() => {
     if (!isOficioModalOpen || !marcaAtiva) return;
@@ -1492,11 +1502,11 @@ Representante Autorizado`;
         </div>
       )}
 
-      {isOficioModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+      {isOficioModalOpen && typeof document !== "undefined" && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="fixed inset-0" onClick={() => setIsOficioModalOpen(false)} />
-          <div className="bg-card border border-border rounded-2xl shadow-xl w-full max-w-md overflow-hidden relative z-10 animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+          <div className="bg-card border border-border rounded-2xl shadow-xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden relative z-10 animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
               <h3 className="font-bold text-sm text-foreground uppercase tracking-wider flex items-center gap-2 font-display">
                 <Upload size={14} className="text-primary" /> Anexar Ofício
               </h3>
@@ -1505,8 +1515,8 @@ Representante Autorizado`;
               </button>
             </div>
 
-            <div className="p-5">
-              <form onSubmit={handleUploadOficio} className="space-y-4">
+            <div className="p-5 overflow-y-auto flex-1 min-h-0 overscroll-contain">
+              <form id="upload-oficio-form" onSubmit={handleUploadOficio} className="space-y-4">
                 {uploadError && (
                   <div className="p-3 bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400 rounded-xl text-xxs font-medium flex items-center gap-1.5 border border-rose-200 dark:border-rose-500/20">
                     <AlertCircle size={14} />
@@ -1635,18 +1645,23 @@ Representante Autorizado`;
                   </div>
                 )}
 
-                <button
-                  type="submit"
-                  disabled={uploadSubmitting || lendoPdf}
-                  className="w-full flex items-center justify-center gap-1.5 bg-foreground hover:opacity-90 disabled:opacity-50 text-background font-semibold text-xs py-2.5 rounded-xl transition-opacity mt-2"
-                >
-                  <Upload size={14} />
-                  {uploadSubmitting ? "Enviando..." : "Anexar e Processar"}
-                </button>
               </form>
             </div>
+
+            <div className="px-5 py-3.5 border-t border-border bg-card shrink-0">
+              <button
+                type="submit"
+                form="upload-oficio-form"
+                disabled={uploadSubmitting || lendoPdf}
+                className="w-full flex items-center justify-center gap-1.5 bg-foreground hover:opacity-90 disabled:opacity-50 text-background font-semibold text-xs py-2.5 rounded-xl transition-opacity"
+              >
+                <Upload size={14} />
+                {uploadSubmitting ? "Enviando..." : "Anexar e Processar"}
+              </button>
+            </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/*
