@@ -186,7 +186,7 @@ model AutorizacaoAdesao {
   id          String   @id @default(cuid())
   marcaId     String
   oficioId    String   @unique
-  numero      String   @unique
+  numero      String // sequencial por marca e ano: AUT-<ano>-<0001>
   dataEmissao DateTime @default(now())
 
   marca  Marca  @relation(fields: [marcaId], references: [id], onDelete: Restrict)
@@ -194,6 +194,7 @@ model AutorizacaoAdesao {
 
   createdAt DateTime @default(now())
 
+  @@unique([marcaId, numero])
   @@index([marcaId])
   @@map("autorizacoes_adesao")
 }
