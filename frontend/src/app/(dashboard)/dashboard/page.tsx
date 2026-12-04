@@ -61,6 +61,8 @@ interface VendaPendente {
 }
 
 const PAPEIS_MARCAR_PAGA = ["admin", "financeiro"];
+// Mesmos papéis que a rota /api/vendas aceita para leitura.
+const PAPEIS_VER_VENDAS = ["admin", "gestor_atas", "financeiro"];
 
 export default function DashboardPage() {
   const { toast } = useToast();
@@ -104,7 +106,10 @@ export default function DashboardPage() {
         if (cancelled) return;
         setMarcaAtiva(marca);
 
-        await Promise.all([fetchDashboard(marca.marcaId), fetchVendasPendentes(marca.marcaId)]);
+        await Promise.all([
+          fetchDashboard(marca.marcaId),
+          PAPEIS_VER_VENDAS.includes(marca.papel) ? fetchVendasPendentes(marca.marcaId) : null,
+        ]);
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : "Erro inesperado.");
       } finally {
@@ -119,6 +124,7 @@ export default function DashboardPage() {
   }, [fetchDashboard, fetchVendasPendentes]);
 
   const podeMarcarPaga = marcaAtiva ? PAPEIS_MARCAR_PAGA.includes(marcaAtiva.papel) : false;
+  const podeVerVendas = marcaAtiva ? PAPEIS_VER_VENDAS.includes(marcaAtiva.papel) : false;
 
   const handleMarcarPaga = async (vendaId: string) => {
     if (!marcaAtiva) return;
@@ -413,77 +419,79 @@ export default function DashboardPage() {
       </div>
 
       {/* Vendas Pendentes (gestão manual) */}
-      <div className="bg-card border border-border rounded-[var(--radius)] shadow-sm overflow-hidden animate-fade-in-slide-up [animation-delay:300ms]">
-        <div className="px-6 py-5 border-b border-border bg-muted/20 flex items-center justify-between">
-          <div>
-            <span className="text-xxs font-semibold text-muted-foreground uppercase tracking-wider font-text">
-              Contas a Receber
+      {podeVerVendas && (
+        <div className="bg-card border border-border rounded-[var(--radius)] shadow-sm overflow-hidden animate-fade-in-slide-up [animation-delay:300ms]">
+          <div className="px-6 py-5 border-b border-border bg-muted/20 flex items-center justify-between">
+            <div>
+              <span className="text-xxs font-semibold text-muted-foreground uppercase tracking-wider font-text">
+                Contas a Receber
+              </span>
+              <h3 className="font-bold text-sm text-foreground font-display mt-0.5">Vendas Pendentes de Pagamento</h3>
+            </div>
+            <span className="text-[10px] text-muted-foreground font-bold bg-muted/40 px-2 py-1 rounded-lg font-text">
+              {vendasPendentes.length} pendente(s)
             </span>
-            <h3 className="font-bold text-sm text-foreground font-display mt-0.5">Vendas Pendentes de Pagamento</h3>
           </div>
-          <span className="text-[10px] text-muted-foreground font-bold bg-muted/40 px-2 py-1 rounded-lg font-text">
-            {vendasPendentes.length} pendente(s)
-          </span>
-        </div>
 
-        {vendasPendentes.length === 0 ? (
-          <div className="p-10 text-center text-muted-foreground">
-            <p className="text-xs font-text">Nenhuma venda pendente de pagamento no momento.</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="border-b border-border bg-muted/30 text-[10px] font-bold text-muted-foreground uppercase font-text">
-                  <th className="p-4">Representante</th>
-                  <th className="p-4">Ata</th>
-                  <th className="p-4">Produto</th>
-                  <th className="p-4">Criada Em</th>
-                  <th className="p-4 text-right">Valor</th>
-                  <th className="p-4 text-right">Ação</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {vendasPendentes.map((venda) => (
-                  <tr key={venda.id} className="hover:bg-muted/20 transition-colors">
-                    <td className="p-4 font-semibold text-foreground font-text">{venda.representante.nome}</td>
-                    <td className="p-4 text-muted-foreground font-text">{venda.ata.numero}</td>
-                    <td className="p-4 text-muted-foreground font-text">
-                      {venda.oficio && venda.oficio.itens.length > 0
-                        ? venda.oficio.itens.map((i) => `${i.quantidade} ${i.itemAta.unidade} × ${i.itemAta.descricao}`).join(" · ")
-                        : venda.itemAta
-                          ? `${venda.quantidade} ${venda.itemAta.unidade} × ${venda.itemAta.descricao}`
-                          : "—"}
-                    </td>
-                    <td className="p-4 text-muted-foreground font-text">
-                      {new Date(venda.criadaEm).toLocaleDateString("pt-BR")}
-                    </td>
-                    <td className="p-4 text-right font-bold text-foreground font-text">
-                      {currencyFormatter(Number(venda.valor))}
-                    </td>
-                    <td className="p-4 text-right">
-                      {podeMarcarPaga ? (
-                        <button
-                          onClick={() => handleMarcarPaga(venda.id)}
-                          disabled={updatingVendaId === venda.id}
-                          className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-semibold text-[10px] px-2.5 py-1 rounded-lg transition-colors shadow-sm"
-                        >
-                          <Check size={11} />
-                          {updatingVendaId === venda.id ? "Salvando..." : "Marcar como Paga"}
-                        </button>
-                      ) : (
-                        <span className="text-[9px] px-2 py-0.5 rounded-full font-bold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20 font-text">
-                          Pendente
-                        </span>
-                      )}
-                    </td>
+          {vendasPendentes.length === 0 ? (
+            <div className="p-10 text-center text-muted-foreground">
+              <p className="text-xs font-text">Nenhuma venda pendente de pagamento no momento.</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-border bg-muted/30 text-[10px] font-bold text-muted-foreground uppercase font-text">
+                    <th className="p-4">Representante</th>
+                    <th className="p-4">Ata</th>
+                    <th className="p-4">Produto</th>
+                    <th className="p-4">Criada Em</th>
+                    <th className="p-4 text-right">Valor</th>
+                    <th className="p-4 text-right">Ação</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {vendasPendentes.map((venda) => (
+                    <tr key={venda.id} className="hover:bg-muted/20 transition-colors">
+                      <td className="p-4 font-semibold text-foreground font-text">{venda.representante.nome}</td>
+                      <td className="p-4 text-muted-foreground font-text">{venda.ata.numero}</td>
+                      <td className="p-4 text-muted-foreground font-text">
+                        {venda.oficio && venda.oficio.itens.length > 0
+                          ? venda.oficio.itens.map((i) => `${i.quantidade} ${i.itemAta.unidade} × ${i.itemAta.descricao}`).join(" · ")
+                          : venda.itemAta
+                            ? `${venda.quantidade} ${venda.itemAta.unidade} × ${venda.itemAta.descricao}`
+                            : "—"}
+                      </td>
+                      <td className="p-4 text-muted-foreground font-text">
+                        {new Date(venda.criadaEm).toLocaleDateString("pt-BR")}
+                      </td>
+                      <td className="p-4 text-right font-bold text-foreground font-text">
+                        {currencyFormatter(Number(venda.valor))}
+                      </td>
+                      <td className="p-4 text-right">
+                        {podeMarcarPaga ? (
+                          <button
+                            onClick={() => handleMarcarPaga(venda.id)}
+                            disabled={updatingVendaId === venda.id}
+                            className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-semibold text-[10px] px-2.5 py-1 rounded-lg transition-colors shadow-sm"
+                          >
+                            <Check size={11} />
+                            {updatingVendaId === venda.id ? "Salvando..." : "Marcar como Paga"}
+                          </button>
+                        ) : (
+                          <span className="text-[9px] px-2 py-0.5 rounded-full font-bold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20 font-text">
+                            Pendente
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
