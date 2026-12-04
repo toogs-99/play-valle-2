@@ -201,8 +201,9 @@ async function seedProdutos(marcaId: string) {
     });
   }
 
-  const jaTemVenda = await prisma.venda.findFirst({ where: { ataId: ata.id, representanteId: representante.id } });
-  if (!jaTemVenda) {
+  let oficioId = (await prisma.venda.findFirst({ where: { ataId: ata.id, representanteId: representante.id } }))
+    ?.oficioId;
+  if (!oficioId) {
     const item = itens.find((i) => i.descricao === venda.produto)!;
     const oficio = await prisma.oficio.create({
       data: {
@@ -226,7 +227,17 @@ async function seedProdutos(marcaId: string) {
         status: "pendente",
       },
     });
+    oficioId = oficio.id;
   }
+
+  // Ofício aprovado sempre gera uma autorização de adesão (como na rota de
+  // aprovação); sem ela, o KPI "Adesões" do painel não bate com as vendas.
+  // Também completa vendas demo criadas antes, que ficaram sem autorização.
+  await prisma.autorizacaoAdesao.upsert({
+    where: { oficioId },
+    update: {},
+    create: { marcaId, oficioId, numero: `AUT-DEMO-${oficioId.slice(-8).toUpperCase()}` },
+  });
 }
 
 // PDF com texto de verdade, para o cliente ver a leitura automática do ofício.
