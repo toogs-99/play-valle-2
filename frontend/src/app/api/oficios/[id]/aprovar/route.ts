@@ -86,14 +86,19 @@ export async function POST(
     valorVenda = item.valorUnitario.mul(quantidade);
   }
 
-  const anoAtual = new Date().getFullYear();
-  const inicioAno = new Date(`${anoAtual}-01-01T00:00:00.000Z`);
+  const prefixoNumero = `AUT-${new Date().getFullYear()}-`;
 
   const resultado = await prisma.$transaction(async (tx) => {
-    const totalNoAno = await tx.autorizacaoAdesao.count({
-      where: { marcaId: oficio.marcaId, dataEmissao: { gte: inicioAno } },
+    // Próximo número da sequência da marca no ano, a partir do maior já emitido
+    // (contar registros repetiria números se alguma autorização fosse apagada).
+    // O sufixo tem 4 dígitos fixos, então a ordem alfabética é a numérica.
+    const ultima = await tx.autorizacaoAdesao.findFirst({
+      where: { marcaId: oficio.marcaId, numero: { startsWith: prefixoNumero } },
+      orderBy: { numero: "desc" },
+      select: { numero: true },
     });
-    const numero = `AUT-${anoAtual}-${String(totalNoAno + 1).padStart(4, "0")}`;
+    const sequencia = ultima ? Number(ultima.numero.slice(prefixoNumero.length)) + 1 : 1;
+    const numero = `${prefixoNumero}${String(sequencia).padStart(4, "0")}`;
 
     const oficioAtualizado = await tx.oficio.update({
       where: { id: oficio.id },
