@@ -76,7 +76,7 @@ export default function RepresentantesPage() {
 
   // Filters
   const [filtroAtaId, setFiltroAtaId] = useState("");
-  const [filtroCidade, setFiltroCidade] = useState("");
+  const [busca, setBusca] = useState("");
   const [filtroStatus, setFiltroStatus] = useState<StatusRepresentante | "">("");
 
   // Modal / form state
@@ -92,7 +92,7 @@ export default function RepresentantesPage() {
     async (marcaId: string) => {
       const params = new URLSearchParams({ marcaId });
       if (filtroAtaId) params.set("ataId", filtroAtaId);
-      if (filtroCidade) params.set("cidade", filtroCidade);
+      if (busca) params.set("busca", busca);
       if (filtroStatus) params.set("status", filtroStatus);
 
       const res = await fetch(`/api/representantes?${params.toString()}`);
@@ -103,7 +103,7 @@ export default function RepresentantesPage() {
       const data = await res.json();
       setRepresentantes(data.representantes);
     },
-    [filtroAtaId, filtroCidade, filtroStatus]
+    [filtroAtaId, busca, filtroStatus]
   );
 
   // Initial load: resolve active brand, then atas + representantes
@@ -157,7 +157,7 @@ export default function RepresentantesPage() {
       setError(err instanceof Error ? err.message : "Erro ao filtrar.")
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filtroAtaId, filtroCidade, filtroStatus]);
+  }, [filtroAtaId, busca, filtroStatus]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -245,9 +245,10 @@ export default function RepresentantesPage() {
           <Search size={14} className="absolute left-3 top-2.5 text-muted-foreground pointer-events-none" />
           <input
             type="text"
-            placeholder="Filtrar por cidade..."
-            value={filtroCidade}
-            onChange={(e) => setFiltroCidade(e.target.value)}
+            placeholder="Pesquisar por nome ou cidade..."
+            aria-label="Pesquisar por nome ou cidade"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
             className="w-full pl-8 pr-3 py-2 bg-muted/40 border border-border rounded-xl text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50 transition-all font-text"
           />
         </div>
@@ -296,11 +297,11 @@ export default function RepresentantesPage() {
           </div>
           <h3 className="font-bold text-sm text-foreground font-display">Nenhum Representante</h3>
           <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto font-text">
-            {filtroAtaId || filtroCidade || filtroStatus
+            {filtroAtaId || busca || filtroStatus
               ? "Nenhum representante corresponde aos filtros atuais."
               : "Adicione representantes de vendas e associe-os a cidades para gerenciar suas cotas de atas."}
           </p>
-          {podeEscrever && !filtroAtaId && !filtroCidade && !filtroStatus && (
+          {podeEscrever && !filtroAtaId && !busca && !filtroStatus && (
             <button
               onClick={() => setIsModalOpen(true)}
               className="mt-6 bg-foreground hover:opacity-90 text-background font-semibold text-xs px-4 py-2 rounded-xl transition-opacity"

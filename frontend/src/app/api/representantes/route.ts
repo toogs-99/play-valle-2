@@ -28,7 +28,7 @@ export async function GET(request: Request) {
   if (check.error) return check.error;
 
   const ataId = url.searchParams.get("ataId");
-  const cidade = url.searchParams.get("cidade");
+  const busca = url.searchParams.get("busca")?.trim();
   const status = url.searchParams.get("status");
 
   if (status && !STATUS_VALIDOS.includes(status as StatusRepresentante)) {
@@ -37,7 +37,10 @@ export async function GET(request: Request) {
 
   const where: Prisma.RepresentanteWhereInput = { marcaId };
   if (ataId) where.ataId = ataId;
-  if (cidade) where.cidade = { contains: cidade, mode: "insensitive" };
+  if (busca) {
+    const contem = { contains: busca, mode: "insensitive" as const };
+    where.OR = [{ nome: contem }, { cidade: contem }];
+  }
   if (status) where.status = status as StatusRepresentante;
 
   const representantes = await prisma.representante.findMany({
