@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertCircle, Plus, Trash2 } from "lucide-react";
 import { useToast } from "@/lib/useToast";
 import { Toaster } from "@/components/Toaster";
+import { AnexoPdf } from "@/components/AnexoPdf";
 
 interface Ata {
   id: string;
@@ -28,6 +29,7 @@ interface Empenho {
   numero: string;
   valor: string;
   emitidoEm: string;
+  arquivoNome: string | null;
 }
 
 interface Contrato {
@@ -39,6 +41,7 @@ interface Contrato {
   observacao: string | null;
   valorContratado: string;
   valorEmpenhado: number;
+  arquivoNome: string | null;
   ata: Ata;
   empenhos: Empenho[];
   itens: {
@@ -443,6 +446,13 @@ export default function ContratosPage() {
                             </li>
                           ))}
                         </ul>
+                        <AnexoPdf
+                          url={`/api/contratos/${c.id}/arquivo`}
+                          arquivoNome={c.arquivoNome}
+                          rotulo="PDF do contrato"
+                          podeEscrever={podeEscrever}
+                          onChange={() => marca && carregarAta(marca.marcaId, ataId)}
+                        />
                       </div>
                       <div className="text-right shrink-0">
                         <p className="text-sm font-extrabold text-foreground font-text">{brl(Number(c.valorContratado))}</p>
@@ -463,8 +473,15 @@ export default function ContratosPage() {
                       <ul className="text-[11px] text-foreground font-text bg-muted/30 rounded-xl divide-y divide-border">
                         {c.empenhos.map((e) => (
                           <li key={e.id} className="flex items-center justify-between px-3 py-1.5">
-                            <span>
+                            <span className="flex flex-wrap items-center gap-x-3">
                               {e.tipo === "nota_empenho" ? "Nota de empenho" : "Ordem de compra"} {e.numero}
+                              <AnexoPdf
+                                url={`/api/empenhos/${e.id}/arquivo`}
+                                arquivoNome={e.arquivoNome}
+                                rotulo="PDF"
+                                podeEscrever={podeEscrever}
+                                onChange={() => marca && carregarAta(marca.marcaId, ataId)}
+                              />
                             </span>
                             <span className="flex items-center gap-3">
                               <b>{brl(Number(e.valor))}</b>
