@@ -41,7 +41,7 @@ export async function POST(
 
   const ata = await prisma.ata.findUnique({
     where: { id: oficio.representante.ataId },
-    select: { id: true, valorAta: true, _count: { select: { itens: true } } },
+    select: { id: true, _count: { select: { itens: true } } },
   });
   if (!ata) {
     return NextResponse.json({ error: "Ata do representante não encontrada." }, { status: 404 });
@@ -49,12 +49,12 @@ export async function POST(
 
   // A venda vale apenas o que o município pediu (valor unitário x quantidade
   // de cada item do ofício), não o total da ata. Ofícios sem itens lançados
-  // (antigos) ainda aceitam um único produto informado na aprovação, e atas sem
-  // produtos cadastrados mantêm o valor fixo da ata.
+  // (antigos) ainda aceitam um único produto informado na aprovação, e em atas
+  // sem produtos cadastrados a venda fica zerada (não há item para valorar).
   const body = await request.json().catch(() => null);
   let itemAtaId: string | null = null;
   let quantidade = 1;
-  let valorVenda = ata.valorAta;
+  let valorVenda = new Prisma.Decimal(0);
 
   if (oficio.itens.length > 0) {
     quantidade = oficio.itens.reduce((acc, i) => acc + i.quantidade, 0);
