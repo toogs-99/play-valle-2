@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import CityCombobox from "@/components/CityCombobox";
 import { Toaster } from "@/components/Toaster";
+import { AcoesReserva } from "@/components/AcoesReserva";
 import { useToast } from "@/lib/useToast";
 
 interface Ata {
@@ -1144,6 +1145,10 @@ Representante Autorizado`;
                                     <AlertTriangle size={12} />
                                     Prazo para envio expirado.
                                   </div>
+                                )}
+
+                                {podeEscrever && marcaAtiva && (
+                                  <AcoesReserva reserva={rep} onChange={() => refreshAll(marcaAtiva.marcaId)} />
                                 )}
                               </div>
                             </div>

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import CityCombobox from "@/components/CityCombobox";
 import { Toaster } from "@/components/Toaster";
+import { AcoesReserva } from "@/components/AcoesReserva";
 import { useToast } from "@/lib/useToast";
 
 interface Ata {
@@ -320,6 +321,7 @@ export default function RepresentantesPage() {
                   <th className="p-4">Cidade</th>
                   <th className="p-4">Prazo do Ofício</th>
                   <th className="p-4 text-right">Status</th>
+                  {podeEscrever && <th className="p-4 text-right">Ações</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200 dark:divide-neutral-800">
@@ -352,6 +354,11 @@ export default function RepresentantesPage() {
                           {cfg.label}
                         </span>
                       </td>
+                      {podeEscrever && marcaAtiva && (
+                        <td className="p-4">
+                          <AcoesReserva reserva={rep} onChange={() => fetchRepresentantes(marcaAtiva.marcaId)} />
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
