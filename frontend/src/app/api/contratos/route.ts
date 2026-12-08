@@ -22,10 +22,12 @@ export async function GET(request: Request) {
 
   const contratos = await prisma.contrato.findMany({
     where,
+    // O base64 é pesado: só sai no download dedicado.
+    omit: { arquivoBase64: true },
     include: {
       ata: { select: { id: true, numero: true, orgao: true } },
       itens: { include: { itemAta: { select: { descricao: true, unidade: true } } } },
-      empenhos: { orderBy: { emitidoEm: "desc" } },
+      empenhos: { orderBy: { emitidoEm: "desc" }, omit: { arquivoBase64: true } },
     },
     orderBy: { assinadoEm: "desc" },
   });
