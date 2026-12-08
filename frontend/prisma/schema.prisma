@@ -490,6 +490,9 @@ model Contrato {
   valorContratado Decimal  @db.Decimal(12, 2)
   assinadoEm      DateTime @default(now())
   observacao      String?
+  // PDF do contrato assinado (opcional).
+  arquivoNome     String?
+  arquivoBase64   String?  @db.Text
 
   marca         Marca          @relation(fields: [marcaId], references: [id], onDelete: Restrict)
   ata           Ata            @relation(fields: [ataId], references: [id], onDelete: Cascade)
@@ -532,6 +535,9 @@ model Empenho {
   numero     String
   valor      Decimal     @db.Decimal(12, 2)
   emitidoEm  DateTime    @default(now())
+  // PDF do empenho / ordem de compra (opcional).
+  arquivoNome   String?
+  arquivoBase64 String? @db.Text
 
   contrato Contrato @relation(fields: [contratoId], references: [id], onDelete: Cascade)
 
