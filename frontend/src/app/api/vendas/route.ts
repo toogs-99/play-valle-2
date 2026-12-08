@@ -41,5 +41,10 @@ export async function GET(request: Request) {
     orderBy: { criadaEm: "desc" },
   });
 
-  return NextResponse.json({ marcaId, papel: check.papel, vendas });
+  return NextResponse.json({
+    marcaId,
+    papel: check.papel,
+    // Venda antiga sem item guarda o valor total da ata: mostra zero, como o painel.
+    vendas: vendas.map((v) => (v.itemAtaId || v.oficio.itens.length > 0 ? v : { ...v, valor: "0" })),
+  });
 }

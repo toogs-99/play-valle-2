@@ -13,6 +13,10 @@ function decimalParaNumero(valor: unknown): number {
   return valor === null || valor === undefined ? 0 : Number(valor);
 }
 
+// Vendas antigas sem nenhum item foram gravadas com o valor total da ata; elas
+// ficam no banco, mas não contam nos números do painel.
+const COM_ITEM = { OR: [{ itemAtaId: { not: null } }, { oficio: { itens: { some: {} } } }] };
+
 export async function GET(request: Request) {
   const marcaId = new URL(request.url).searchParams.get("marcaId");
   if (!marcaId) {
@@ -38,26 +42,27 @@ export async function GET(request: Request) {
     prisma.representante.count({ where: { marcaId } }),
     prisma.oficio.count({ where: { marcaId, status: "pending" } }),
     prisma.autorizacaoAdesao.count({ where: { marcaId } }),
-    prisma.venda.aggregate({ where: { marcaId, status: "pago" }, _sum: { valor: true } }),
-    prisma.venda.aggregate({ where: { marcaId, status: "pendente" }, _sum: { valor: true } }),
+    prisma.venda.aggregate({ where: { marcaId, status: "pago", ...COM_ITEM }, _sum: { valor: true } }),
+    prisma.venda.aggregate({ where: { marcaId, status: "pendente", ...COM_ITEM }, _sum: { valor: true } }),
     prisma.venda.findMany({
       where: {
         marcaId,
         status: "pago",
+        ...COM_ITEM,
         pagaEm: { gte: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000) },
       },
       select: { valor: true, pagaEm: true },
     }),
     prisma.venda.groupBy({
       by: ["representanteId"],
-      where: { marcaId, status: { not: "cancelado" } },
+      where: { marcaId, status: { not: "cancelado" }, ...COM_ITEM },
       _sum: { valor: true },
       orderBy: { _sum: { valor: "desc" } },
       take: 5,
     }),
     prisma.venda.groupBy({
       by: ["ataId"],
-      where: { marcaId, status: { not: "cancelado" } },
+      where: { marcaId, status: { not: "cancelado" }, ...COM_ITEM },
       _sum: { valor: true },
       orderBy: { _sum: { valor: "desc" } },
       take: 5,
