@@ -24,6 +24,7 @@ export async function GET(request: Request) {
     where,
     include: {
       ata: { select: { id: true, numero: true, orgao: true } },
+      representante: { select: { nome: true } },
       itens: { include: { itemAta: { select: { descricao: true, unidade: true } } } },
       empenhos: { orderBy: { emitidoEm: "desc" } },
     },

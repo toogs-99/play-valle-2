@@ -39,6 +39,7 @@ interface Contrato {
   valorContratado: string;
   valorEmpenhado: number;
   ata: Ata;
+  representante: { nome: string } | null;
   empenhos: Empenho[];
   itens: {
     id: string;
@@ -46,6 +47,12 @@ interface Contrato {
     valorUnitario: string;
     itemAta: { descricao: string; unidade: string };
   }[];
+}
+
+interface OficioHomologado {
+  id: string;
+  representante: { id: string; nome: string; cidade: string };
+  itens: { itemAtaId: string; quantidade: number }[];
 }
 
 interface MarcaAtiva {
@@ -90,16 +97,20 @@ export default function ContratosPage() {
   const [eNumero, setENumero] = useState("");
   const [eValor, setEValor] = useState("");
   const [cQtds, setCQtds] = useState<Record<string, string>>({});
+  const [oficios, setOficios] = useState<OficioHomologado[]>([]);
+  const [cOficioId, setCOficioId] = useState("");
   const [saving, setSaving] = useState(false);
 
   const podeEscrever = !!marca && PAPEIS_ESCRITA.includes(marca.papel);
 
   const carregarAta = useCallback(async (marcaId: string, id: string) => {
-    const [itensRes, contratosRes] = await Promise.all([
+    const [itensRes, contratosRes, oficiosRes] = await Promise.all([
       fetch(`/api/atas/${id}/itens`),
       fetch(`/api/contratos?marcaId=${marcaId}&ataId=${id}`),
+      fetch(`/api/oficios?marcaId=${marcaId}&ataId=${id}&status=approved`),
     ]);
-    if (!itensRes.ok || !contratosRes.ok) throw new Error("Falha ao carregar dados da ata.");
+    if (!itensRes.ok || !contratosRes.ok || !oficiosRes.ok) throw new Error("Falha ao carregar dados da ata.");
+    setOficios((await oficiosRes.json()).oficios);
     setItens((await itensRes.json()).itens);
     setContratos((await contratosRes.json()).contratos);
   }, []);
@@ -190,6 +201,15 @@ export default function ContratosPage() {
     }
   }
 
+  // Traz município, representante e quantidades do ofício; tudo continua editável.
+  function preencherDoOficio(id: string) {
+    setCOficioId(id);
+    const oficio = oficios.find((o) => o.id === id);
+    if (!oficio) return;
+    setCMunicipio(oficio.representante.cidade);
+    setCQtds(Object.fromEntries(oficio.itens.map((i) => [i.itemAtaId, String(i.quantidade)])));
+  }
+
   async function lancarContrato(e: React.FormEvent) {
     e.preventDefault();
     const linhas = Object.entries(cQtds)
@@ -197,7 +217,15 @@ export default function ContratosPage() {
       .map(([itemAtaId, q]) => ({ itemAtaId, quantidade: Number(q) }));
     const ok = await enviar(
       "/api/contratos",
-      { ataId, numero: cNumero, municipio: cMunicipio, data: cData, observacao: cObs, itens: linhas },
+      {
+        ataId,
+        numero: cNumero,
+        municipio: cMunicipio,
+        data: cData,
+        observacao: cObs,
+        itens: linhas,
+        representanteId: oficios.find((o) => o.id === cOficioId)?.representante.id,
+      },
       "Contrato registrado e abatido da ata."
     );
     if (ok) {
@@ -205,6 +233,7 @@ export default function ContratosPage() {
       setCMunicipio("");
       setCObs("");
       setCQtds({});
+      setCOficioId("");
     }
   }
 
@@ -267,6 +296,7 @@ export default function ContratosPage() {
           <select value={ataId} onChange={(e) => {
               setAtaId(e.target.value);
               setCQtds({});
+              setCOficioId("");
             }} className={inputCls}>
             {atas.map((a) => (
               <option key={a.id} value={a.id}>
@@ -365,6 +395,19 @@ export default function ContratosPage() {
           {podeEscrever && itens.length > 0 && (
             <form onSubmit={lancarContrato} className="bg-card border border-border rounded-[12px] p-4 space-y-4">
               <h3 className="font-bold text-sm text-foreground font-display">Novo contrato</h3>
+              {oficios.length > 0 && (
+                <div>
+                  <label className={labelCls} htmlFor="oficio">Preencher a partir de um ofício homologado</label>
+                  <select id="oficio" className={inputCls} value={cOficioId} onChange={(e) => preencherDoOficio(e.target.value)}>
+                    <option value="">Lançar manualmente</option>
+                    {oficios.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.representante.nome} — {o.representante.cidade} ({o.itens.length} {o.itens.length === 1 ? "produto" : "produtos"})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 <div>
                   <label className={labelCls}>Número *</label>
@@ -432,6 +475,7 @@ export default function ContratosPage() {
                         </p>
                         <p className="text-[10px] text-muted-foreground font-text">
                           {new Date(c.assinadoEm).toLocaleDateString("pt-BR", { timeZone: "UTC" })}
+                          {c.representante ? ` · ${c.representante.nome}` : ""}
                           {c.observacao ? ` · ${c.observacao}` : ""}
                         </p>
                         <ul className="text-[11px] text-foreground font-text">
