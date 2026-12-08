@@ -57,8 +57,6 @@ export async function GET(request: Request) {
       by: ["representanteId"],
       where: { marcaId, status: { not: "cancelado" }, ...COM_ITEM },
       _sum: { valor: true },
-      orderBy: { _sum: { valor: "desc" } },
-      take: 5,
     }),
     prisma.venda.groupBy({
       by: ["ataId"],
@@ -148,10 +146,16 @@ export async function GET(request: Request) {
   const nomeRepresentantePorId = new Map(representantesInfo.map((r) => [r.id, r.nome]));
   const numeroAtaPorId = new Map(atasInfo.map((a) => [a.id, a.numero]));
 
-  const topVendedores = topVendedoresRaw.map((v) => ({
-    name: nomeRepresentantePorId.get(v.representanteId) ?? "Representante removido",
-    value: decimalParaNumero(v._sum.valor),
-  }));
+  // Há um cadastro de representante por cidade: o ranking soma por nome.
+  const porNome = new Map<string, { name: string; value: number }>();
+  for (const v of topVendedoresRaw) {
+    const nome = nomeRepresentantePorId.get(v.representanteId) ?? "Representante removido";
+    const chave = nome.trim().toLowerCase();
+    const atual = porNome.get(chave) ?? { name: nome, value: 0 };
+    atual.value += decimalParaNumero(v._sum.valor);
+    porNome.set(chave, atual);
+  }
+  const topVendedores = [...porNome.values()].sort((a, b) => b.value - a.value).slice(0, 5);
 
   const topAtas = topAtasRaw.map((v) => ({
     name: numeroAtaPorId.get(v.ataId) ?? "Ata removida",
