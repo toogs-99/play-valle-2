@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertCircle, Plus, Trash2 } from "lucide-react";
 import { useToast } from "@/lib/useToast";
+import { Toaster } from "@/components/Toaster";
 
 interface Ata {
   id: string;
@@ -253,6 +254,7 @@ export default function ContratosPage() {
 
   return (
     <div className="space-y-6">
+      <Toaster />
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
           <h2 className="text-3xl font-extrabold text-foreground tracking-tight font-display">
